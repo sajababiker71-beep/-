@@ -1,0 +1,127 @@
+﻿{  
+    "ar-SD": {  
+        "افتح جوجل كروم": {  
+            "type": "open_app",  
+            "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"  
+        },  
+        "افتح المفكرة": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\System32\\notepad.exe"  
+        },  
+        "افتح الالة الحاسبة": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\System32\\calc.exe"  
+        },  
+        "افتح مستكشف الملفات": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\explorer.exe"  
+        },  
+        "افتح الرسام": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\System32\\mspaint.exe"  
+        },  
+        "افتح جوجل": {  
+            "type": "open_url",  
+            "url": "https://www.google.com.sd"  
+        },  
+        "افتح يوتيوب": {  
+            "type": "open_url",  
+            "url": "https://www.youtube.com"  
+        },  
+        "افتح فيسبوك": {  
+            "type": "open_url",  
+            "url": "https://www.facebook.com"  
+        },  
+        "اكتب السلام عليكم": {  
+            "type": "write_text",  
+            "text": "السلام عليكم ورحمة الله وبركاته "  
+        },  
+        "اكتب الوقت الحالي": {  
+            "type": "write_text",  
+            "text": "الوقت الحالي هو: {{time}}"  
+        },  
+        "اكتب التاريخ اليوم": {  
+            "type": "write_text",  
+            "text": "تاريخ اليوم هو: {{date}}"  
+        },  
+        "اكتب تقرير": {  
+            "type": "write_text",  
+            "text": "هذا مثال لتقرير تم كتابته تلقائياً بواسطة نظام التحكم الصوتي الذكي. التاريخ: {{date}}، الوقت: {{time}}."  
+        },  
+        "ارفع الصوت": {  
+            "type": "volume_up"  
+        },  
+        "خفض الصوت": {  
+            "type": "volume_down"  
+        },  
+        "اكتم الصوت": {  
+            "type": "mute"  
+        },  
+        "انقر هنا": {  
+            "type": "click"  
+        }  
+    },  
+    "ar-EG": {  
+        "افتح كروم": {  
+            "type": "open_app",  
+            "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"  
+        },  
+        "افتح النوت باد": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\System32\\notepad.exe"  
+        },  
+        "اكتب مرحبا": {  
+            "type": "write_text",  
+            "text": "مرحبا يا عالم!"  
+        },  
+        "ارفع الصوت": {  
+            "type": "volume_up"  
+        }  
+    },  
+    "en-US": {  
+        "open chrome": {  
+            "type": "open_app",  
+            "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"  
+        },  
+        "open notepad": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\System32\\notepad.exe"  
+        },  
+        "open calculator": {  
+            "type": "open_app",  
+            "path": "C:\\Windows\\System32\\calc.exe"  
+        },  
+        "open google": {  
+            "type": "open_url",  
+            "url": "https://www.google.com"  
+        },  
+        "open youtube": {  
+            "type": "open_url",  
+            "url": "https://www.youtube.com"  
+        },  
+        "write hello": {  
+            "type": "write_text",  
+            "text": "Hello, this is a test from Hamoudi's smart voice control project!"  
+        },  
+        "write current time": {  
+            "type": "write_text",  
+            "text": "The current time is: {{time}}"  
+        },  
+        "write today's date": {  
+            "type": "write_text",  
+            "text": "Today's date is: {{date}}"  
+        },  
+        "volume up": {  
+            "type": "volume_up"  
+        },  
+        "volume down": {  
+            "type": "volume_down"  
+        },  
+        "mute sound": {  
+            "type": "mute"  
+        },  
+        "click": {  
+            "type": "click"  
+        }  
+    }  
+}
