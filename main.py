@@ -1,5 +1,5 @@
 ﻿
-```python
+```
 import tkinter as tk
 from tkinter import simpledialog, messagebox, Listbox, END
 import threading
@@ -13,6 +13,7 @@ import time
 import datetime
 from chatterbot import ChatBot
 from chatterbot.trainers import ChatterBotCorpusTrainer
+from PIL import Image, ImageTk   # ✅ إضافة مكتبة الصور الجديدة
 
 # --- إعدادات أساسية ---
 DEFAULT_LANGUAGE = 'ar-SA'
@@ -21,7 +22,6 @@ DEFAULT_LANGUAGE = 'ar-SA'
 try:
     chatbot = ChatBot("LocalBot")
     trainer = ChatterBotCorpusTrainer(chatbot)
-    # trainer.train("chatterbot.corpus.english", "chatterbot.corpus.arabic")
 except Exception as e:
     print(f"خطأ في إعداد ChatterBot: {e}")
     def ask_ai_local(prompt):
@@ -89,56 +89,38 @@ def execute_action(action, status_var):
     except Exception as e:
         status_var.set(f"خطأ في التنفيذ: {str(e)}")
 
-# --- دالة الاستماع وتنفيذ الأوامر ---
-def listen_and_execute(language, status_var, stop_event):
-    while not stop_event.is_set():
-        try:
-            with microphone as source:
-                status_var.set(f"اللغة: {language} | استمع الآن...")
-                recognizer.adjust_for_ambient_noise(source, duration=0.5)
-                audio = recognizer.listen(source, timeout=5, phrase_time_limit=5)
-            if stop_event.is_set(): break
-            status_var.set("جاري معالجة الأمر...")
-            command_text = recognizer.recognize_google(audio, language=language).lower()
-            status_var.set(f"تم سماع: {command_text}")
-            if command_text in commands_dict.get(language, {}):
-                execute_action(commands_dict[language][command_text], status_var)
-            else:
-                status_var.set(f"أمر '{command_text}' غير موجود. سؤال الذكاء الاصطناعي...")
-                ai_reply = ask_ai_local(command_text)
-                pyautogui.write(ai_reply, interval=0.05)
-                speak(ai_reply)
-        except sr.WaitTimeoutError: continue
-        except sr.UnknownValueError: status_var.set("لم أفهم الصوت، حاول مرة أخرى")
-        except Exception as e: status_var.set(f"خطأ عام: {e}")
-
 # --- الشاشة الرئيسية (لوحة التحكم) ---
 def main_dashboard():
     root = tk.Tk()
     root.title("نظام التحكم الصوتي الذكي مشروع راويه سجا محمددي")
     root.geometry("700x550")
+
     status_var = tk.StringVar(value="حالة النظام: جاهز")
     language_var = tk.StringVar(value=DEFAULT_LANGUAGE)
+
+    # ✅ إضافة صورة المايكروفون
+    try:
+        mic_image = Image.open("mic.png")   # لازم تكون الصورة في نفس مجلد الكود
+        mic_image = mic_image.resize((120, 120))
+        mic_photo = ImageTk.PhotoImage(mic_image)
+        mic_label = tk.Label(root, image=mic_photo, bg="white")
+        mic_label.pack(pady=10)
+    except Exception as e:
+        mic_label = tk.Label(root, text="🎤", font=("Arial", 50))  # لو ما لقى الصورة
+        mic_label.pack(pady=10)
+
     tk.Label(root, textvariable=status_var, font=("Arial", 14), fg="blue").pack(pady=10)
     tk.Label(root, text="اختر اللغة:", font=("Arial", 12)).pack()
-    def restart_listener(*args):
-        global listener_thread
-        if listener_thread and listener_thread.is_alive(): stop_listening.set(); listener_thread.join()
-        stop_listening.clear()
-        lang = language_var.get()
-        update_commands_list()
-        listener_thread = threading.Thread(target=listen_and_execute, args=(lang, status_var, stop_listening))
-        listener_thread.daemon = True
-        listener_thread.start()
-    tk.OptionMenu(root, language_var, "ar-SA", "ar-EG", "en-US").pack(pady=5)
-    language_var.trace("w", restart_listener)
+
     commands_listbox = Listbox(root, width=70, height=12, font=("Arial", 10))
     commands_listbox.pack(pady=10, padx=10)
+
     def update_commands_list():
         commands_listbox.delete(0, END)
         lang = language_var.get()
         for trigger, action_info in commands_dict.get(lang, {}).items():
             commands_listbox.insert(END, f"الأمر: '{trigger}' -> الإجراء: {action_info['type']}")
+
     def add_new_command():
         lang = language_var.get()
         trigger = simpledialog.askstring("أمر جديد", "اكتب نص الأمر الصوتي:")
@@ -167,14 +149,64 @@ def main_dashboard():
             save_commands(commands_dict)
             update_commands_list()
             messagebox.showinfo("نجاح", f"تم حفظ الأمر '{trigger}' بنجاح!")
+
+    tk.OptionMenu(root, language_var, "ar-SA", "ar-EG", "en-US").pack(pady=5)
     tk.Button(root, text="إضافة أمر جديد", font=("Arial", 12), command=add_new_command).pack(pady=10)
+
+    # ✅ وميض المايكروفون أثناء الاستماع
+    def blink_mic():
+        if mic_label.winfo_viewable():
+            mic_label.pack_forget()
+        else:
+            mic_label.pack(pady=10)
+        if not stop_listening.is_set():
+            root.after(600, blink_mic)
+
+    def restart_listener(*args):
+        global listener_thread
+        if listener_thread and listener_thread.is_alive():
+            stop_listening.set()
+            listener_thread.join()
+        stop_listening.clear()
+        lang = language_var.get()
+        update_commands_list()
+        listener_thread = threading.Thread(target=listen_and_execute, args=(lang, status_var, stop_listening))
+        listener_thread.daemon = True
+        listener_thread.start()
+        root.after(0, blink_mic)  # ✅ تشغيل الوميض أول ما يبدأ الاستماع
+
     def on_closing():
         stop_listening.set()
         if listener_thread and listener_thread.is_alive(): listener_thread.join()
         root.destroy()
+
     root.protocol("WM_DELETE_WINDOW", on_closing)
+    language_var.trace("w", restart_listener)
     restart_listener()
     root.mainloop()
+
+# --- دالة الاستماع وتنفيذ الأوامر ---
+def listen_and_execute(language, status_var, stop_event):
+    while not stop_event.is_set():
+        try:
+            with microphone as source:
+                status_var.set(f"اللغة: {language} | استمع الآن...")
+                recognizer.adjust_for_ambient_noise(source, duration=0.5)
+                audio = recognizer.listen(source, timeout=5, phrase_time_limit=5)
+            if stop_event.is_set(): break
+            status_var.set("جاري معالجة الأمر...")
+            command_text = recognizer.recognize_google(audio, language=language).lower()
+            status_var.set(f"تم سماع: {command_text}")
+            if command_text in commands_dict.get(language, {}):
+                execute_action(commands_dict[language][command_text], status_var)
+            else:
+                status_var.set(f"أمر '{command_text}' غير موجود. سؤال الذكاء الاصطناعي...")
+                ai_reply = ask_ai_local(command_text)
+                pyautogui.write(ai_reply, interval=0.05)
+                speak(ai_reply)
+        except sr.WaitTimeoutError: continue
+        except sr.UnknownValueError: status_var.set("لم أفهم الصوت، حاول مرة أخرى")
+        except Exception as e: status_var.set(f"خطأ عام: {e}")
 
 # --- شاشة تسجيل الدخول ---
 def login_screen():
@@ -204,5 +236,4 @@ def login_screen():
 # --- نقطة انطلاق البرنامج ---
 if __name__ == "__main__":
     login_screen()
-```
 
