@@ -1,5 +1,3 @@
-﻿
-```python
 import tkinter as tk
 from tkinter import simpledialog, messagebox, Listbox, END
 import threading
@@ -205,4 +203,5 @@ def login_screen():
 if __name__ == "__main__":
     login_screen()
 ```
+
 
