@@ -1,3 +1,4 @@
+import spacy
 import tkinter as tk
 from tkinter import simpledialog, messagebox, Listbox, END
 import threading
@@ -19,7 +20,17 @@ DEFAULT_LANGUAGE = 'ar-SA'
 try:
     chatbot = ChatBot("LocalBot")
     trainer = ChatterBotCorpusTrainer(chatbot)
-    # trainer.train("chatterbot.corpus.english", "chatterbot.corpus.arabic")
+    trainer.train("chatterbot.corpus.english", "chatterbot.corpus.ِِArabic")
+    print("أكتب رسالة بالعربيه (اكتب 'خروج'لانهاء المحادثه:)")
+    while True:
+        user_input = input("أنت: ")
+        if user_input.lower() == "خروج":
+            break
+        response = chatbot.get_response(user_input)
+        print("البوت:", response)
+    # --- بعد تدريب الشات بوت spacy تهيئة مكتبة ---
+    import spacy
+    nlp = spacy.load("en_core_web_sm")
 except Exception as e:
     print(f"خطأ في إعداد ChatterBot: {e}")
     def ask_ai_local(prompt):
@@ -27,29 +38,69 @@ except Exception as e:
 else:
     def ask_ai_local(prompt):
         try:
-            response = chatbot.get_response(prompt)
-            return str(response)
-        except Exception as e:
-            return "عفواً، حدث خطأ أثناء محاولة الرد."
+          #  أولا تحليل النص ب spacy
+          doc = nlp(prompt)
+          print("تحليل spacy:",
+                [(token.text, token.pos_) for token in doc])  
+          # ثم الحصول على الرد من الشات بوت
+          response =chatbot.get_response(prompt)
+          return str(response)
+        except Exception :
+            return "عذرا، لم أتمكن من فهم الأمر ."
 
 # --- إعداد محرك الصوت ---
 engine = pyttsx3.init()
 def speak(text):
     engine.say(text)
     engine.runAndWait()
-
+    import speech_recognition as sr
+    import webbrowser
+    def listen_and_respond():
+        recognizer = sr.Recognizer()
+        mic = sr.Microphone()
+        with mic as source:
+             print("🎤 قل أمرك الآن...")
+             recognizer.adjust_for_ambient_noise(source)
+             audio = recognizer.listen(source)
+        try:
+             #التعرف على الصوت و تحويله الى نص
+             command =recognizer.recognize_google(audio, language="ar-SA")
+             print("🔹 قلت:", command)
+              # تحليل الجملة باستخدام spaCy
+             doc = nlp(command)
+             for token in doc :
+                 print(token.text, token.pos_,token.dep_)
+             # تنفيذ الأوامر الصوتيه   
+             if "جوجل" in command:
+               webbrowser.open("https://www.google.com")
+               speak("جارٍ فتح جوجل")
+             elif "يوتيوب" in command:
+              webbrowser.open("https://www.youtube.com")
+              speak("جارٍ فتح يوتيوب")
+             else:
+                # إذا لم تكن أوامر خاصة، أرسلها إلى الذكاء الاصطناعي 
+                 response = ask_ai_local(command)
+                 print("🤖:", response)
+                 speak(response)
+        except Exception as e:
+            print("لم أتمكن من التعرف على الصوت ❌", e)
+            speak("لم أتمكن من سماعك بوضوح ")
 # --- إعداد التعرف على الصوت ---
 recognizer = sr.Recognizer()
 microphone = sr.Microphone()
-
 # --- ملف حفظ الأوامر ---
 COMMANDS_FILE = 'custom_commands.json'
 def load_commands():
     try:
-        with open(COMMANDS_FILE, 'r', encoding='utf-8') as f: return json.load(f)
-    except FileNotFoundError: return {"ar-SA": {}, "ar-EG": {}, "en-US": {}}
+        with open(COMMANDS_FILE, 'r', encoding='utf-8-sig') as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {"ar-SA": {}, "ar-EG": {}, "en-US": {}}
+    except json.JSONDecodeError:
+      # في حال الملف فاسد أو غير مكتمل
+      return {"ar-SA": {}, "ar-EG": {}, "en-US": {}}  
 def save_commands(commands):
-    with open(COMMANDS_FILE, 'w', encoding='utf-8') as f: json.dump(commands, f, ensure_ascii=False, indent=4)
+    with open(COMMANDS_FILE, 'w', encoding='utf-8-sig') as f: json.dump(commands, f, ensure_ascii=False, indent=4)
 commands_dict = load_commands()
 
 # --- متغيرات الخيوط ---
@@ -94,10 +145,11 @@ def listen_and_execute(language, status_var, stop_event):
             with microphone as source:
                 status_var.set(f"اللغة: {language} | استمع الآن...")
                 recognizer.adjust_for_ambient_noise(source, duration=0.5)
-                audio = recognizer.listen(source, timeout=5, phrase_time_limit=5)
+                audio = recognizer.listen(source, timeout=7, phrase_time_limit=7)
             if stop_event.is_set(): break
             status_var.set("جاري معالجة الأمر...")
             command_text = recognizer.recognize_google(audio, language=language).lower()
+            print("you said:", command_text)
             status_var.set(f"تم سماع: {command_text}")
             if command_text in commands_dict.get(language, {}):
                 execute_action(commands_dict[language][command_text], status_var)
@@ -202,6 +254,6 @@ def login_screen():
 # --- نقطة انطلاق البرنامج ---
 if __name__ == "__main__":
     login_screen()
-```
+
 
 
